@@ -39,7 +39,7 @@ dependencies = [
     "GitPython",
     "pandas",
     "pyyaml",
-    "psycopg2-binary",
+    "psycopg2-binary >2.9.0",
     "sqlalchemy>=2",
 ]
 dynamic = [
