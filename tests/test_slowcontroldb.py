@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pickle
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -111,9 +111,7 @@ def test_status_timestamp_formats(scdb):
 
     # the same instant, 2025-07-01 08:00 UTC, written in different ways
     status = scdb.status(channel, on="20250701T080000Z")
-    assert status == scdb.status(
-        channel, on=datetime(2025, 7, 1, 8, tzinfo=timezone.utc)
-    )
+    assert status == scdb.status(channel, on=datetime(2025, 7, 1, 8, tzinfo=UTC))
     assert status == scdb.status(channel, on=datetime(2025, 7, 1, 10, tzinfo=rome))
     # naive datetimes are read in the server time zone (Europe/Rome)
     assert status == scdb.status(channel, on=datetime(2025, 7, 1, 10))  # noqa: DTZ001

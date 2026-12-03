@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 import yaml
@@ -250,7 +250,7 @@ def test_resolve_on(datasets):
         "cal",
         "20260603T000000Z",
     )
-    noon = datetime(2026, 6, 3, 12, tzinfo=timezone.utc)
+    noon = datetime(2026, 6, 3, 12, tzinfo=UTC)
     assert common._resolve_on("20260603T120000Z", "cal", runinfo)[:2] == ("p20", "r002")
     assert common._resolve_on(noon, "cal", runinfo)[:2] == ("p20", "r002")
     with pytest.raises(ValueError, match="starts at or before"):

@@ -18,7 +18,7 @@ from __future__ import annotations
 import copy
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 import sqlalchemy as db
@@ -288,11 +288,11 @@ class LegendSlowControlDB:
         Might stop working if that structure is altered.
         """
         if not on:
-            on = datetime.now(timezone.utc)
+            on = datetime.now(UTC)
 
         # sanity checks
         if isinstance(on, str):
-            on = datetime.strptime(on, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            on = datetime.strptime(on, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
         elif not isinstance(on, datetime):
             msg = "Bad input timestamp format"
             raise TypeError(msg)
