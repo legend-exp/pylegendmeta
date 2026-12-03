@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -42,14 +42,14 @@ def _queried_times(on):
 def test_status_utc_string():
     times = _queried_times("20250701T080000Z")
     assert times
-    assert all(t == datetime(2025, 7, 1, 8, tzinfo=timezone.utc) for t in times)
+    assert all(t == datetime(2025, 7, 1, 8, tzinfo=UTC) for t in times)
     assert all(t.tzinfo is not None for t in times)
 
 
 @pytest.mark.parametrize(
     "on",
     [
-        datetime(2025, 7, 1, 8, tzinfo=timezone.utc),
+        datetime(2025, 7, 1, 8, tzinfo=UTC),
         datetime(2025, 7, 1, 10, tzinfo=ZoneInfo("Europe/Rome")),
         datetime(2025, 7, 1, 10),  # noqa: DTZ001
     ],
@@ -62,7 +62,7 @@ def test_status_datetime_unchanged(on):
 
 def test_status_default_now():
     times = _queried_times(None)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     assert times
     assert all(t.tzinfo is not None for t in times)
     assert all(abs(t - now) < timedelta(minutes=1) for t in times)
