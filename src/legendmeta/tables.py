@@ -13,6 +13,9 @@ from dbetto import AttrsDict, TextDB
 
 from .utils import expand_runs
 
+_OVERWRITE_PATTERN = r".*-overwrite\.(yaml|json)$"
+"""Hand-tuned ``dataprod/overrides`` files, as opposed to checked-in artifacts."""
+
 
 def _resolve_runinfo(lmeta):
     """Get runinfo dict, handling metadata layout differences."""
@@ -247,6 +250,52 @@ class LegendMetadataTables:
             {
                 sys: pl.from_dicts(entries, strict=False, infer_schema_length=None)
                 for sys, entries in by_system.items()
+            }
+        )
+
+    @cached_property
+    def overwrites(self) -> AttrsDict:
+        """Per-tier hand-tuned parameter overwrite DataFrames, accessible by
+        attribute or key (``raw``, ``dsp``, ``hit``, ...).
+
+        Built from the ``-overwrite`` files in ``dataprod/overrides``; the
+        checked-in generated artifacts there (SVM hyperparameters, DPLMS
+        filters, ANN models, ...) are not overwrites and are left out. Like
+        :attr:`statuses`, each ``runinfo`` row is resolved at its
+        ``start_key`` with its ``datatype`` as validity category, giving one
+        row per ``(period, run, datatype, name)`` with the detector's merged
+        overwrite fields as columns. Tiers with no overwrites are omitted.
+        """
+        overrides = self._lmeta.dataprod.overrides
+        tiers = {
+            d.name: overrides[d.name]
+            for d in sorted(overrides.__path__.iterdir())
+            if d.is_dir() and (d / "validity.yaml").is_file()
+        }
+        by_tier: dict[str, list[dict]] = {}
+        for row in self.runinfo.iter_rows(named=True):
+            for tier, db in tiers.items():
+                ow = db.on(
+                    row["start_key"],
+                    pattern=_OVERWRITE_PATTERN,
+                    category=row["datatype"],
+                )
+                by_tier.setdefault(tier, []).extend(
+                    {
+                        "name": name,
+                        "period": row["period"],
+                        "run": row["run"],
+                        "datatype": row["datatype"],
+                        **_stringify_keys(pars),
+                    }
+                    for name, pars in ow.items()
+                )
+
+        return AttrsDict(
+            {
+                tier: pl.from_dicts(entries, strict=False, infer_schema_length=None)
+                for tier, entries in by_tier.items()
+                if entries
             }
         )
 
