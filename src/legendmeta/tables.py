@@ -13,9 +13,6 @@ from dbetto import AttrsDict, TextDB
 
 from .utils import expand_runs
 
-_OVERWRITE_PATTERN = r".*-overwrite\.(yaml|json)$"
-"""Hand-tuned ``dataprod/overrides`` files, as opposed to checked-in artifacts."""
-
 
 def _resolve_runinfo(lmeta):
     """Get runinfo dict, handling metadata layout differences."""
@@ -254,17 +251,17 @@ class LegendMetadataTables:
         )
 
     @cached_property
-    def overwrites(self) -> AttrsDict:
-        """Per-tier hand-tuned parameter overwrite DataFrames, accessible by
+    def overrides(self) -> AttrsDict:
+        """Per-tier hand-tuned parameter override DataFrames, accessible by
         attribute or key (``raw``, ``dsp``, ``hit``, ...).
 
         Built from the ``-overwrite`` files in ``dataprod/overrides``; the
         checked-in generated artifacts there (SVM hyperparameters, DPLMS
-        filters, ANN models, ...) are not overwrites and are left out. Like
+        filters, ANN models, ...) are not hand-tuned and are left out. Like
         :attr:`statuses`, each ``runinfo`` row is resolved at its
         ``start_key`` with its ``datatype`` as validity category, giving one
         row per ``(period, run, datatype, name)`` with the detector's merged
-        overwrite fields as columns. Tiers with no overwrites are omitted.
+        override fields as columns. Tiers with no overrides are omitted.
         """
         overrides = self._lmeta.dataprod.overrides
         tiers = {
@@ -275,9 +272,9 @@ class LegendMetadataTables:
         by_tier: dict[str, list[dict]] = {}
         for row in self.runinfo.iter_rows(named=True):
             for tier, db in tiers.items():
-                ow = db.on(
+                ov = db.on(
                     row["start_key"],
-                    pattern=_OVERWRITE_PATTERN,
+                    pattern=r".*-overwrite\.(yaml|json)$",
                     category=row["datatype"],
                 )
                 by_tier.setdefault(tier, []).extend(
@@ -288,7 +285,7 @@ class LegendMetadataTables:
                         "datatype": row["datatype"],
                         **_stringify_keys(pars),
                     }
-                    for name, pars in ow.items()
+                    for name, pars in ov.items()
                 )
 
         return AttrsDict(

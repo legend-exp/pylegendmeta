@@ -164,31 +164,31 @@ def test_channelmaps_respect_datatype_category(metadb):
     assert rate["cal"] == direct.PULS01.rate_in_Hz
 
 
-def test_overwrites(metadb):
+def test_overrides(metadb):
     metadb.scan()
     tables = LegendMetadataTables(metadb)
-    ows = tables.overwrites
-    assert isinstance(ows, AttrsDict)
-    assert {"raw", "dsp", "hit"}.issubset(ows.keys())
-    assert ows.hit is ows["hit"]
-    for df in ows.values():
+    ovs = tables.overrides
+    assert isinstance(ovs, AttrsDict)
+    assert {"raw", "dsp", "hit"}.issubset(ovs.keys())
+    assert ovs.hit is ovs["hit"]
+    for df in ovs.values():
         assert {"name", "period", "run", "datatype"}.issubset(df.columns)
-        # one merged overwrite per detector per runinfo row
+        # one merged override per detector per runinfo row
         keys = df.select("period", "run", "datatype", "name")
         assert keys.is_duplicated().sum() == 0
 
-    # checked-in artifacts (e.g. SVM hyperparameters) are not overwrites,
+    # checked-in artifacts (e.g. SVM hyperparameters) are not overrides,
     # so their top-level keys must not show up as detector names
-    assert "C" not in ows.psp["name"].to_list()
+    assert "C" not in ovs.psp["name"].to_list()
 
-    # rows agree with a direct validity query restricted to overwrite files
+    # rows agree with a direct validity query restricted to -overwrite files
     start = tables.runinfo.filter(
         (pl.col("period") == 3) & (pl.col("run") == 0) & (pl.col("datatype") == "cal")
     )["start_key"][0]
     direct = metadb.dataprod.overrides.raw.on(
         start, pattern=r".*-overwrite\.yaml$", category="cal"
     )
-    raw = ows.raw.filter(
+    raw = ovs.raw.filter(
         (pl.col("period") == 3) & (pl.col("run") == 0) & (pl.col("datatype") == "cal")
     )
     assert set(raw["name"]) == set(direct.keys())
